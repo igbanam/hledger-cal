@@ -112,6 +112,13 @@ unit_cmdUsdThen =
   cmd ["-M", "-X", "$", "--value=then", "desc:Salary Oct"]
     >>= (@?= "hledger cal -M -p 2026-11 -X $ --value=then -f design.journal 'desc:Salary Oct'")
 
+-- | A capital gain is income: hledger bal type:R -p 2026-10 on
+-- gains.journal gives $-1,050.00.
+unit_gainsInIncomeTotal :: Assertion
+unit_gainsInIncomeTotal = do
+  e <- envFor ["-M", "-p", "2026-10", "-f", "test/fixtures/gains.journal"]
+  baseQty "$" (kIncome (kpisFor e IMonth (Span (fromGregorian 2026 10 1) (fromGregorian 2026 11 1)))) @?= 1050
+
 statusPath :: FilePath
 statusPath = "test/fixtures/status.journal"
 

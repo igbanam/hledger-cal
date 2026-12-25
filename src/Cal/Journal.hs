@@ -33,11 +33,13 @@ loadJournal iopts files = do
            | otherwise -> pure (Left (displayException (e :: SomeException)))
     Right x -> pure (journalNumberAndTieTransactions <$> x)
 
--- | Revenue accounts are income, Expense accounts are expenses, all else is ignored.
+-- | Revenue accounts (and their subtypes, such as Gain) are income, Expense
+-- accounts are expenses, all else is ignored; as hledger's @type:R@ and
+-- @type:X@ queries match them.
 postingKind :: Journal -> Posting -> Maybe Kind
 postingKind j p = case journalAccountType j (paccount p) of
-  Just Revenue -> Just KIncome
-  Just Expense -> Just KExpense
+  Just t | t `isAccountSubtypeOf` Revenue -> Just KIncome
+         | t `isAccountSubtypeOf` Expense -> Just KExpense
   _ -> Nothing
 
 -- | True for periodic/auto-generated (forecast) transactions.

@@ -20,6 +20,14 @@ unit_kinds = do
   let k a = postingKind j nullposting{paccount = a}
   (k "income:salary", k "expenses:fuel", k "assets:bank:ngn") @?= (Just KIncome, Just KExpense, Nothing)
 
+-- | Gain accounts (hledger 2's G type, a subtype of Revenue) are income,
+-- as hledger's type:R matches them.
+unit_gainIsIncome :: Assertion
+unit_gainIsIncome = do
+  j <- loadFixture "test/fixtures/gains.journal"
+  let k a = postingKind j nullposting{paccount = a}
+  (k "income:capital gains", k "revenues:gain", k "income:salary") @?= (Just KIncome, Just KIncome, Just KIncome)
+
 unit_kindsInferredFromNames :: Assertion
 unit_kindsInferredFromNames = do
   j <- loadFixture edgePath

@@ -1,0 +1,16 @@
+; Account types inferred from names (no account directives): hledger 2
+; infers income:capital gains as Gain (G), a subtype of Revenue.
+commodity $1,000.00
+
+2026-10-01 Salary
+    income:salary          $-1,000.00
+    assets:bank
+
+2026-10-02 Sold shares
+    assets:bank               $150.00
+    income:capital gains      $-50.00
+    assets:broker            $-100.00
+
+2026-10-03 Lunch
+    expenses:food              $20.00
+    assets:bank

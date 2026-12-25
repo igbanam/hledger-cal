@@ -116,9 +116,9 @@ the base figure; they are never dropped or treated as zero.
 
 ## Account types
 
-Only postings to accounts of type Revenue (income) or Expense (expenses) feed
-the totals, cells and registers; transfers between asset accounts are never
-listed. Account types come from hledger itself: a `type:` tag on an `account`
+Only postings to accounts of type Revenue (income, including the Gain type `G`
+for capital gains) or Expense (expenses) feed the totals, cells and registers;
+transfers between asset accounts are never listed. Account types come from hledger itself: a `type:` tag on an `account`
 directive, else inference from the account name.
 
 ```
