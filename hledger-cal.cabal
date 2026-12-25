@@ -1,6 +1,6 @@
 cabal-version: 3.0
 name:          hledger-cal
-version:       0.1.0.1
+version:       0.1.1.0
 synopsis:      Calendar view of income and expenses for HLedger
 build-type:    Simple
 
