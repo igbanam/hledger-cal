@@ -2,15 +2,15 @@ module Cal.PrintTest where
 
 import Control.Monad (forM, forM_, unless)
 import Data.Char (GeneralCategory (..), generalCategory, isDigit)
-import Data.List (isSuffixOf)
+import Data.List (isInfixOf, isSuffixOf)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.ByteString as BS
-import System.Directory (doesFileExist, findExecutable, getHomeDirectory, listDirectory)
-import System.Environment (lookupEnv)
+import System.Directory (doesFileExist, findExecutable, getHomeDirectory, listDirectory, makeAbsolute)
+import System.Environment (getEnvironment, lookupEnv)
 import System.Exit (ExitCode (..))
-import System.Process (readProcess, readProcessWithExitCode)
+import System.Process (CreateProcess (..), proc, readCreateProcessWithExitCode, readProcess, readProcessWithExitCode)
 import Test.Tasty.HUnit
 
 import Cal.Doc (textW)
@@ -78,6 +78,31 @@ unit_mainVersion = do
   (code, out, err) <- readProcessWithExitCode bin ["--version", "-f", "test/fixtures/nope.journal"] ""
   (code, err) @?= (ExitSuccess, "")
   map (("hledger-cal " <>) . (<> "\n")) declared @?= [T.pack out]
+
+-- | Runs the executable with LEDGER_FILE set and no -f.
+withLedgerFile :: FilePath -> [String] -> IO (ExitCode, String, String)
+withLedgerFile ledger args = do
+  bin <- findBin
+  path <- makeAbsolute ledger
+  base <- getEnvironment
+  let env' = ("LEDGER_FILE", path) : filter ((/= "LEDGER_FILE") . fst) base
+  readCreateProcessWithExitCode (proc bin args) { env = Just env' } ""
+
+-- | Without -f the journal comes from LEDGER_FILE, as in hledger, and the
+-- echoed command line names it.
+unit_mainLedgerFile :: Assertion
+unit_mainLedgerFile = do
+  (code, out, err) <- withLedgerFile designPath ["--print", "--width", "140", "-M", "-p", "2026-10", "--color=never"]
+  (code, err) @?= (ExitSuccess, "")
+  golden <- TE.decodeUtf8 <$> BS.readFile "test/golden/month-2026-10-140.txt"
+  T.pack out @?= golden
+
+-- | A LEDGER_FILE that doesn't exist is reported, not shown as an empty journal.
+unit_mainMissingLedgerFile :: Assertion
+unit_mainMissingLedgerFile = do
+  (code, _, err) <- withLedgerFile "test/fixtures/nope.journal" ["--print"]
+  code @?= ExitFailure 1
+  assertBool ("stderr names the file: " ++ err) ("nope.journal" `isInfixOf` err)
 
 unit_mainBadJournal :: Assertion
 unit_mainBadJournal = do

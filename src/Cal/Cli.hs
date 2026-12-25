@@ -3,6 +3,7 @@
 module Cal.Cli
   ( calMode
   , parseCli
+  , resolveJournalFiles
   , mkSettings
   , commandLine
   , loadInputOpts
@@ -15,7 +16,9 @@ import Cal.Journal (firstSeenCommodity, journalDataRange)
 import Cal.Period (isoWeek, quarterOf, resolveFocus)
 import Cal.Types
 import Control.Applicative ((<|>))
+import Control.Exception (ErrorCall (..), Handler (..), IOException, catches, displayException)
 import Data.List (tails)
+import qualified Data.List.NonEmpty as NE
 import Data.Maybe (fromMaybe, isJust, listToMaybe, mapMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -24,7 +27,7 @@ import Data.Time.Calendar.WeekDate (fromWeekDate)
 import Data.Version (showVersion)
 import Hledger.Cli
   ( CliOpts (..), Mode, YNA (..), argsFlag, flagNone, flagReq, getHledgerCliOpts'
-  , helpflags, hledgerCommandMode, inputflags, reportflags )
+  , helpflags, hiddenflags, hledgerCommandMode, inputflags, journalFilePathFromOpts, reportflags )
 import Hledger.Data.Dates (fromEFDay, parsePeriodExpr, spanIntersect)
 import Hledger.Data.Period (periodAsDateSpan)
 import Hledger.Data.RawOptions
@@ -64,7 +67,9 @@ calMode = hledgerCommandMode calHelp
   , flagNone ["ascii"] (setboolopt "ascii") "use ASCII glyphs only"
   ]
   [("General flags", inputflags ++ reportflags ++ helpflags)]
-  []
+  -- accepted but not shown, as in hledger's own commands: renamed spellings
+  -- (--txn-balancing) and config-file flags
+  hiddenflags
   ([], Just (argsFlag "[QUERY]"))
 
 -- | hledger parses @--version@ but leaves it to each command, so it is
@@ -75,6 +80,17 @@ parseCli args = do
   if boolopt "version" (rawopts_ opts)
     then putStrLn ("hledger-cal " ++ showVersion version) >> exitSuccess
     else pure opts
+
+-- | The journal files to read, found as hledger finds them: the @-f@ files
+-- (with @~@ expanded), else @LEDGER_FILE@, else the default journal. They
+-- replace 'file_'. hledger raises an error when that default doesn't exist;
+-- it is returned as the Left.
+resolveJournalFiles :: CliOpts -> IO (Either String CliOpts)
+resolveJournalFiles opts =
+  (Right . (\fs -> opts { file_ = fs }) . NE.toList <$> journalFilePathFromOpts opts)
+    `catches`
+      [ Handler (\(ErrorCall msg) -> pure (Left msg))
+      , Handler (\(e :: IOException) -> pure (Left (displayException e))) ]
 
 -- | Resolve parsed options against today, the terminal and the loaded journal.
 -- The report spec is rebuilt from the raw options with the given day so

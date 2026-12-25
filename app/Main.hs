@@ -1,6 +1,6 @@
 module Main (main) where
 
-import Cal.Cli (loadInputOpts, mkSettings, parseCli)
+import Cal.Cli (loadInputOpts, mkSettings, parseCli, resolveJournalFiles)
 import Cal.Journal (loadJournal)
 import Cal.Model.Common (mkEnv)
 import Cal.Platform (utf8Console)
@@ -23,7 +23,8 @@ import Text.Read (readMaybe)
 main :: IO ()
 main = do
   utf8Console
-  opts <- getArgs >>= parseCli
+  -- the files from -f, else LEDGER_FILE, else hledger's default journal
+  opts <- getArgs >>= parseCli >>= resolveJournalFiles >>= either die' pure
   -- today, or hledger's --today
   let today = _rsDay (reportspec_ opts)
       iopts = loadInputOpts today opts :: InputOpts

@@ -78,8 +78,9 @@ unit_firstSeenBase = do
 unit_query :: Assertion
 unit_query = do s <- snd <$> settingsFor ["acct:expenses"]; sQueryArgs s @?= ["acct:expenses"]
 
--- | Without -f (a journal from LEDGER_FILE), the journal file comes from
--- hledger's own record of the files it read.
+-- | With no files in the options, the journal file comes from hledger's own
+-- record of the files it read. (A run without -f resolves LEDGER_FILE into
+-- the options first; see PrintTest's unit_mainLedgerFile.)
 unit_journalFileWithoutF :: Assertion
 unit_journalFileWithoutF = do
   (j, _) <- settingsFor []
@@ -154,6 +155,12 @@ unit_rejectsNoCalendarMeaning =
   mapM rejected [["--depth=1"], ["-E"], ["-B"], ["--date2"], ["--pivot=payee"], ["-D"], ["--pretty"]]
     >>= (@?= map (Left . (++ " has no meaning in hledger cal"))
           ["--depth", "-E/--empty", "-B/--cost", "--date2", "--pivot", "-D/--daily", "--pretty"])
+
+-- | General flags hledger keeps for its commands but hides (renamed or
+-- legacy spellings, config-file flags) are accepted, as in hledger 1.52.
+unit_hiddenFlagsAccepted :: Assertion
+unit_hiddenFlagsAccepted =
+  mapM rejected [["--txn-balancing=old"], ["-n"]] >>= (@?= [Right (), Right ()])
 
 -- | A date: query term sets the focus period, as -p does (hledger merges
 -- both into the report span); it leaves the query args.
