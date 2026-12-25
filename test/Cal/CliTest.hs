@@ -200,6 +200,21 @@ unit_rejectsDisjointDates = do
   mapM rejected [["-p", "2026", "date:2026-10"], ["-p", "2026-09", "-e", "2026-10-15", "date:2026-10"]]
     >>= (@?= [Right (), Right ()])
 
+-- | change: and balance: test report rows; the calendar has none, so they
+-- are rejected, named as typed. (Inside any:, all:, OR or a negated group
+-- hledger's own option parsing rejects them first.)
+unit_rejectsRowTerms :: Assertion
+unit_rejectsRowTerms =
+  mapM rejected [["change:>100"], ["acct:fuel", "not:balance:<0"]]
+    >>= (@?= map (Left . (++ " has no meaning in hledger cal")) ["change:>100", "not:balance:<0"])
+
+-- | hledger 2's find: (and ::) filter like any other query term.
+unit_findQueryFilters :: Assertion
+unit_findQueryFilters = do
+  let oct = Span (fromGregorian 2026 10 1) (fromGregorian 2026 11 1)
+      expensesWith q = (\e -> baseQty "₦" (kExpenses (kpisFor e IMonth oct))) <$> envFor ["-M", "-p", "2026-10", q]
+  mapM expensesWith ["acct:fuel", "find:fuel", "::Diesel"] >>= (@?= [30500, 30500, 30500])
+
 -- | A date2: term is rejected like --date2, named as typed.
 unit_rejectsDate2Term :: Assertion
 unit_rejectsDate2Term =

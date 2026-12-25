@@ -8,7 +8,7 @@ module Cal.Cli
   , loadInputOpts
   , spanFocus
   , dropDateArgs
-  , dateTermProblem
+  , queryTermProblem
   ) where
 
 import Cal.Journal (firstSeenCommodity, journalDataRange)
@@ -93,7 +93,7 @@ mkSettings today term opts j = do
     (problem : _) -> Left problem
     [] -> pure ()
   let args = map T.pack (listofstringopt "args" raw)
-  maybe (pure ()) Left (dateTermProblem today (periodFlags raw (period_ ropts)) args)
+  maybe (pure ()) Left (queryTermProblem today (periodFlags raw (period_ ropts)) args)
   let queryArgs = dropDateArgs today args
       -- The focus period drives dates, so date terms are dropped (a date:
       -- term sets the focus, below); status (-U -P -C) and -R stay, as in
@@ -243,13 +243,14 @@ periodFlags raw p = case collectopts named raw of
   where
     named (n, v) = (\flag -> flag <> " " <> quote (T.pack v)) <$> lookup n [("period", "-p"), ("begin", "-b"), ("end", "-e")]
 
--- | A problem with the date terms of a query, given the -p/-b/-e span (as
--- typed) when there is one: a date2: term, which has no calendar meaning
--- (as --date2), or pieces of the report span that don't overlap, so
--- hledger's span would be empty. Terms are named as typed.
-dateTermProblem :: Day -> Maybe (Text, H.DateSpan) -> [Text] -> Maybe String
-dateTermProblem today flags args = listToMaybe $
-  [ T.unpack a ++ meaningless | a <- args, either (const False) (hasDate2 . fst) (parseQuery today a) ]
+-- | A problem with the terms of a query, given the -p/-b/-e span (as typed)
+-- when there is one: a term with no calendar meaning (date2:, as --date2;
+-- change: and balance:, which test report rows), or pieces of the report
+-- span that don't overlap, so hledger's span would be empty. Terms are named
+-- as typed.
+queryTermProblem :: Day -> Maybe (Text, H.DateSpan) -> [Text] -> Maybe String
+queryTermProblem today flags args = listToMaybe $
+  [ T.unpack a ++ meaningless | a <- args, either (const False) (hasMeaningless . fst) (parseQuery today a) ]
   ++ [ T.unpack a <> " and " <> T.unpack b <> " do not overlap"
      | ((a, sa) : rest) <- tails (maybe [] pure flags ++ mapMaybe dateTerm args)
      , (b, sb) <- rest
@@ -258,11 +259,15 @@ dateTermProblem today flags args = listToMaybe $
     dateTerm a = case parseQuery today a of
       Right (q, _) | queryIsDate q -> Just (a, queryDateSpan False q)
       _ -> Nothing
-    hasDate2 q = case q of
+    hasMeaningless q = case q of
       Date2 _ -> True
-      Not x -> hasDate2 x
-      And xs -> any hasDate2 xs
-      Or xs -> any hasDate2 xs
+      Change {} -> True
+      Balance {} -> True
+      Not x -> hasMeaningless x
+      And xs -> any hasMeaningless xs
+      Or xs -> any hasMeaningless xs
+      AnyPosting xs -> any hasMeaningless xs
+      AllPostings xs -> any hasMeaningless xs
       _ -> False
     isEmptySpan ds = case ds of
       H.DateSpan (Just s) (Just e) -> fromEFDay e <= fromEFDay s

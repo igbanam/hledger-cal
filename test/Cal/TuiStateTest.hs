@@ -149,6 +149,14 @@ unit_filterBad = do
   let s = run s0 (CmdFilterOpen : map CmdFilterChar "date:nonsense" ++ [CmdFilterSubmit])
   (sQueryArgs (st s), isJust (usMessage s)) @?= ([], True)
 
+-- | A change: (or balance:) term typed in the filter is refused with a
+-- message, as on the command line.
+unit_filterRowTermRejected :: IO ()
+unit_filterRowTermRejected = do
+  s0 <- mk ["-M", "-p", "2026-10"]
+  let s = run s0 (CmdFilterOpen : map CmdFilterChar "change:>100" ++ [CmdFilterSubmit])
+  (sQueryArgs (st s), fmap fst (usMessage s)) @?= ([], Just "change:>100 has no meaning in hledger cal")
+
 unit_quit :: IO ()
 unit_quit = (\s0 -> snd (step t0 CmdQuit s0) @?= EffQuit) =<< mk ["-M", "-p", "2026-10"]
 

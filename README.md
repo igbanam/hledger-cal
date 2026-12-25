@@ -58,7 +58,9 @@ hledger cal --print | less -R        # static output instead of the TUI
 
 Options are parsed with hledger's own machinery, so `-f`, `LEDGER_FILE`,
 `-p` period expressions and QUERY arguments (`acct:expenses`, `cur:USD`,
-`not:desc:transfer`) behave as in hledger.
+`not:desc:transfer`, `find:fuel` or `::fuel`) behave as in hledger. Query terms
+with no calendar meaning (`date2:`, and `change:` and `balance:`, which test
+report rows) are rejected rather than ignored.
 
 ```
 hledger cal [-Y|-Q|-M|-W] [--commodities]
