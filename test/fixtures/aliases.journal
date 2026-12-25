@@ -1,0 +1,14 @@
+; hledger 2 commodity aliases, declared as hledger init's starter files do:
+; amounts and market prices written with USD are read as $.
+commodity $1000.00  ; alias:USD
+commodity 1000.00 EUR
+
+P 2026-09-30 EUR 1.10 USD
+
+2026-10-01 Salary
+    income:salary        -1000.00 USD
+    assets:bank
+
+2026-10-03 Lunch
+    expenses:food        20.00 EUR
+    assets:bank

@@ -153,7 +153,7 @@ mkSettings today term opts j = do
         | coloropt_ opts /= Just Yes && not (tIsTty term) = ColorNone
         | tTrueColor term = ColorTrue
         | otherwise = Color256
-      journalFile = fromMaybe (maybe "" fst (headMay (H.jfiles j))) (headMay (file_ opts))
+      journalFile = fromMaybe (maybe "" H.jfpath (headMay (H.jfiles j))) (headMay (file_ opts))
   pure Settings
     { sFace = face, sCommInterval = commInterval, sFocus = focus, sDataRange = dataRange
     , sValuation = valuation, sRateAt = rateAt

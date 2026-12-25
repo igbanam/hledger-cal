@@ -12,7 +12,7 @@ number on screen agrees with what `hledger bal` / `hledger reg` report for the
 same query and valuation.
 
 It is an hledger add-on (an executable named `hledger-cal` on your `PATH`),
-built on hledger-lib 1.52 and brick.
+built on hledger-lib 2.0 and brick.
 
 ## Install
 

@@ -2,13 +2,15 @@ module Cal.CliTest where
 
 import Cal.Cli
 import Cal.Print (renderPrint)
-import Cal.Model.Common (Kpis (..), kpisFor)
+import Cal.Model.Common (Env (..), Kpis (..), kpisFor)
 import Cal.Types
 import Cal.Valuation (baseQty)
 import Hledger (Quantity, Status (..), toRegexCI')
+import Hledger.Cli.CliOptions (CliOpts (..))
 import Hledger.Query (Query (..))
 import Data.Text (Text)
 import Data.Time.Calendar (fromGregorian)
+import System.FilePath (takeFileName)
 import Support (designPath, edgePath, envFor, fixtureToday, settingsFor, testTerminal)
 import Test.Tasty.HUnit
 
@@ -75,6 +77,23 @@ unit_firstSeenBase = do
 
 unit_query :: Assertion
 unit_query = do s <- snd <$> settingsFor ["acct:expenses"]; sQueryArgs s @?= ["acct:expenses"]
+
+-- | Without -f (a journal from LEDGER_FILE), the journal file comes from
+-- hledger's own record of the files it read.
+unit_journalFileWithoutF :: Assertion
+unit_journalFileWithoutF = do
+  (j, _) <- settingsFor []
+  o <- parseCli ["-f", designPath]
+  fmap (takeFileName . sJournalFile) (mkSettings fixtureToday testTerminal o { file_ = [] } j) @?= Right "design.journal"
+
+-- | hledger 2 commodity aliases, declared as hledger init's starter files
+-- do: USD amounts and prices are read as $, and valued as hledger bal -X $
+-- values them.
+unit_commodityAliases :: Assertion
+unit_commodityAliases = do
+  e <- envFor ["-M", "-p", "2026-10", "-f", "test/fixtures/aliases.journal"]
+  let k = kpisFor e IMonth (Span (fromGregorian 2026 10 1) (fromGregorian 2026 11 1))
+  (sDefaultBase (envSettings e), baseQty "$" (kIncome k), baseQty "$" (kExpenses k)) @?= ("$", 1000, 22)
 
 unit_cmdMonth :: Assertion
 unit_cmdMonth = cmd ["-M", "-p", "2026-10"] >>= (@?= "hledger cal -M -p 2026-10 -f design.journal")
