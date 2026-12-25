@@ -71,7 +71,8 @@ quarterDoc ctx m = ViewDoc
     -- space and the month rows below it. Two columns (≥ 100) follow the
     -- design's rhythm (F3): header, blank, labels and figures, blank, the in
     -- mix bar with its legend beside it, blank, the out one, then the month
-    -- rows as paired bars. One column (80–99) keeps the compact §10.5 card.
+    -- rows' in bars over out bars. One column (80–99) keeps the compact §10.5
+    -- card.
     cardContent c
       | single = (vcat ([titleLine c, figures c] ++ monthBlocks c), emptyB)
       | otherwise = (vcat ([titleLine c, blank, figures c] ++ mixRows c ++ [blank]), vcat (map monthRow (qcMonths c)))
@@ -172,7 +173,8 @@ quarterDoc ctx m = ViewDoc
                        else [spaces (lead + mixBw)]) ++ [spaces 2] ++ l)
               | (i, l) <- zip [0 :: Int ..] legendLines ]
 
-    -- month rows: the name, one paired in/out bar, the net at the card's right edge
+    -- month rows: the name, the in bar over the out bar (as in Year), the
+    -- net at the card's right edge
     netSuffix r = [ Seg (st RExp) (" " <> gOverspent g) | mrOverspent r ] ++ [ Seg dim (" " <> gOpen g) | mrStatus r == Open ]
     isEmpty r = mrStatus r == Future && not (mrHasPostings r)
     rightNeed = maximum (0 : [ textW (fmtSigned f (mrNet r)) + segsW (netSuffix r) | r <- allMonths, not (isEmpty r) ])
@@ -189,7 +191,9 @@ quarterDoc ctx m = ViewDoc
               parts = wrapFig g (max 1 (iw - lead - bw - 1 - segsW suffix)) (fmtSigned f (mrNet r))
               n = length parts
               net = vcat [ line (Seg sty t : (if i == n then suffix else [])) | (i, t) <- zip [1 :: Int ..] parts ]
-          in hcat 0 $ [padTo lead (line [monthName r])] ++ [ pairedBar ctx bw (mrInFrac r) (mrOutFrac r) | bw > 0 ]
+              bar role frac = maybe [spaces bw] (thinBar ctx role bw) frac
+              bars = vcat [line (bar RInc (mrInFrac r)), line (bar RExp (mrOutFrac r))]
+          in hcat 0 $ [padTo lead (line [monthName r])] ++ [ bars | bw > 0 ]
                       ++ [alignR (iw - lead - bw) net]
     -- a future month: "· no postings yet (forecast …)", the hint beneath
     -- when it doesn't fit beside it

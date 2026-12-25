@@ -119,21 +119,6 @@ unit_thinBar = do
   segText (thinBar c RExp 10 0) @?= "━━━━━━━━━━"
   [ t | Seg s t <- thinBar c RExp 10 0, stRole s == RExp ] @?= []
 
--- | Paired bars: one row of ▀ (fg income, bg expense, track where a side
--- stops); two thin rows in ASCII or without colour.
-unit_pairedBar :: Assertion
-unit_pairedBar = do
-  c <- ctxWith ["--color=always"] 140
-  n <- ctxWith ["--color=never"] 140
-  a <- ctxWith ["--ascii"] 140
-  let p x = pairedBar x 6 (Just 0.5) (Just (2 / 6))
-      cells = [ (stRole s, fmap fst (stBg s)) | Line ss <- bLines (p c), Seg s t <- ss, _ <- T.unpack t ]
-  plainText (p c) @?= "▀▀▀▀▀▀"
-  cells @?= replicate 2 (RInc, Just RExp) ++ [(RInc, Just RRule)] ++ replicate 3 (RRule, Just RRule)
-  plainText (p n) @?= "━━━───\n━━────"
-  plainText (p a) @?= "===---\n==----"
-  plainText (pairedBar c 4 Nothing Nothing) @?= ""
-
 -- | Mix bars fill their width; in colour every segment is ━ in a tint.
 unit_mixBar :: Assertion
 unit_mixBar = do

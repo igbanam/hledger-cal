@@ -107,7 +107,8 @@ q1Inner b = [ T.strip (T.take (cw - 2) (T.drop 1 l)) | l <- takeWhile (not . cor
 
 -- | At ≥ 140 a card follows the design's rhythm (F3): header, blank,
 -- labels, figures, blank, the in bar with its legend beside it, blank, the
--- out bar, blank, then one row per month (paired ▀ bar, net at the edge).
+-- out bar, blank, then two rows per month (in bar over out bar, as in Year,
+-- the net at the edge). Bars are full-height thin bars, never the paired ▀.
 unit_cardRhythm :: Assertion
 unit_cardRhythm = do
   env <- envFor ["-Q", "--color=always"]
@@ -115,7 +116,7 @@ unit_cardRhythm = do
       body = vdBody (quarterDoc ctx (quarterModel env))
       ls = q1Inner body
       starts p i = assertBool (show i ++ ": " ++ show (ls !! i)) (p `T.isPrefixOf` (ls !! i))
-  length ls @?= 12
+  length ls @?= 15
   starts "Q1" 0
   mapM_ (\i -> ls !! i @?= "") [1, 4, 6, 8]
   starts "income" 2
@@ -127,9 +128,13 @@ unit_cardRhythm = do
   -- the mix bar is a thin bar about 40% of the card wide, not the whole card
   let barW = T.length (T.filter (`elem` ("━═┅┄" :: String)) (ls !! 7))
   assertBool ("mix bar width " ++ show barW) (barW >= 15 && barW <= 30)
-  forM_ (zip [9, 10, 11] ["Jan", "Feb", "Mar"]) $ \(i, mon) -> do
+  forM_ (zip [9, 11, 13] ["Jan", "Feb", "Mar"]) $ \(i, mon) -> do
     starts mon i
-    assertBool (T.unpack mon ++ " paired bar") ("▀" `T.isInfixOf` (ls !! i))
+    assertBool (T.unpack mon ++ " in bar") ("━" `T.isInfixOf` (ls !! i))
+    let after = ls !! (i + 1)
+    assertBool (T.unpack mon ++ " out bar on the next line: " ++ show after)
+      ("━" `T.isInfixOf` after && T.all (`elem` ("━ " :: String)) after)
+  assertBool "no half-block bars" (not (any ("▀" `T.isInfixOf`) ls))
   assertBool "Jan net at the edge" ("+424,000" `T.isSuffixOf` (ls !! 9))
 
 -- | Month rows: the net (▲ overspent, … open) at the card's right edge, no
@@ -147,9 +152,10 @@ unit_monthRows = do
     has "$1,200.00 ≈ −1,860,000) "
     assertBool "no in/out figures" (not (any ("2,076,000" `T.isInfixOf`) ls))
 
--- | Without colour or in ASCII a paired bar is two rows (in, then out).
+-- | Month rows are two thin bars (in, then out) in every mode: colour, no
+-- colour, and ASCII alike, as in Year.
 unit_monthRowsPlain :: Assertion
-unit_monthRowsPlain = forM_ [["-Q", "--color=never"], ["-Q", "--ascii"]] $ \args -> do
+unit_monthRowsPlain = forM_ [["-Q", "--color=always"], ["-Q", "--color=never"], ["-Q", "--ascii"]] $ \args -> do
   env <- envFor args
   let ctx = fromJust (mkRenderCtx env 140 False)
       ls = q1Inner (vdBody (quarterDoc ctx (quarterModel env)))

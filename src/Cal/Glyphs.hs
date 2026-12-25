@@ -25,7 +25,6 @@ data Glyphs = Glyphs
   , gMixRank :: ![Char]  -- ^ mix-bar segments by rank, where there is no colour
   , gBarThin, gBarTrack, gBarTrackPlain :: !Char
     -- ^ thin bar, its track in colour, its track without colour
-  , gBarPair :: !(Maybe Char)  -- ^ one cell holding two stacked bars (fg over bg)
   , gColEighths :: ![Char]  -- ^ lower eighths for the top of a column bar (none in ASCII)
   , gHairline :: !Char  -- ^ a column bar too short to show one eighth
   , gDashRule :: !Char  -- ^ dashed rule between items
@@ -42,7 +41,7 @@ glyphsFor GlyphsUtf8 = Glyphs
   , gArrow = "→", gTimes = "×", gDash = "—", gApprox = "≈"
   , gKeyArrows = "←↑↓→", gKeyUpDown = "↑↓", gKeyLeftRight = "←→", gKeyEnter = "⏎", gDelta = "Δ"
   , gMixRank = "━═┅┄"
-  , gBarThin = '━', gBarTrack = '━', gBarTrackPlain = '─', gBarPair = Just '▀'
+  , gBarThin = '━', gBarTrack = '━', gBarTrackPlain = '─'
   , gColEighths = "▁▂▃▄▅▆▇", gHairline = '▁', gDashRule = '┄', gPrompt = "▸"
   , gBox = BoxChars '─' '│' '┌' '┐' '└' '┘' '├' '┤' '┬' '┴' '┼' }
 glyphsFor GlyphsAscii = Glyphs
@@ -53,7 +52,7 @@ glyphsFor GlyphsAscii = Glyphs
   , gArrow = "->", gTimes = "x", gDash = "-", gApprox = "~"
   , gKeyArrows = "arrows", gKeyUpDown = "up/down", gKeyLeftRight = "left/right", gKeyEnter = "enter", gDelta = "delta"
   , gMixRank = "#=-."
-  , gBarThin = '=', gBarTrack = '-', gBarTrackPlain = '-', gBarPair = Nothing
+  , gBarThin = '=', gBarTrack = '-', gBarTrackPlain = '-'
   , gColEighths = [], gHairline = '_', gDashRule = '-', gPrompt = ">"
   , gBox = BoxChars '-' '|' '+' '+' '+' '+' '+' '+' '+' '+' '+' }
 

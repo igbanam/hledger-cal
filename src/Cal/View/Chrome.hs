@@ -4,13 +4,13 @@ module Cal.View.Chrome
   ( topChrome
   , card, sub, incomeCard, expensesCard, netCard, fxCard, activityCard
   , cardRow, cardRowMin, mixBlock, footerBlock
-  , colourOn, barCells, thinBar, trackSegs, mixBar, mixLegend, pairedBar
+  , colourOn, barCells, thinBar, trackSegs, mixBar, mixLegend
   , dim, plain, spaces, segsW, signStyle, acctSegs
   , colW, acctNeed, rowValue, flow
   , monthRowBlocks, cardHint, hintFigures, ordinal, dayOf, monAbbr, padSeg
   ) where
 
-import Data.List (groupBy, intersperse)
+import Data.List (intersperse)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -344,26 +344,6 @@ mixLegend ctx (Mix xs) = [ [Seg dim (fromMaybe c (symbolOf c) <> " " <> fmtPct (
 -- | A mix bar @w@ cells wide with its legend flowed beneath it.
 mixBlock :: RenderCtx -> Kind -> Int -> Mix -> Block
 mixBlock ctx kind w m = vcat [line (mixBar ctx kind w m), linesB (flow w [Seg dim (gSep (rcGlyphs ctx))] (mixLegend ctx m))]
-
--- | An in bar over an out bar, @w@ cells wide. In UTF-8 with colour this is
--- one row of @▀@: the top half (fg) is income, the bottom half (bg) is
--- expense, and a half that doesn't extend shows the track. In ASCII or
--- without colour it is two 'thinBar' rows. 'Nothing' (native mode) gives
--- blank rows.
-pairedBar :: RenderCtx -> Int -> Maybe Double -> Maybe Double -> Block
-pairedBar ctx w inF outF = case gBarPair (rcGlyphs ctx) of
-  Just ch | colourOn ctx -> line (cells ch)
-  _ -> vcat [line (one RInc inF), line (one RExp outF)]
-  where
-    one role = maybe [spaces w] (thinBar ctx role w)
-    ki = maybe 0 (barCells w) inF
-    ko = maybe 0 (barCells w) outF
-    half on role = if on then role else RRule
-    styleAt i = onBg (half (i < ko) RExp) 100 (st (half (i < ki) RInc))
-    cells ch
-      | inF == Nothing && outF == Nothing = [spaces w]
-      | otherwise = [ Seg sty (T.replicate (length grp) (T.singleton ch))
-                    | grp@(sty : _) <- groupBy (==) (map styleAt [0 .. w - 1]) ]
 
 -- | Key hints on the left (replaced by the message, in the warning colour,
 -- when there is one) and the legend on the right.
